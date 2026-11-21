@@ -7,7 +7,6 @@ UMAP, Leiden, marker-based cell type annotation, figures, save .h5ad.
 Progress and errors are displayed directly in the terminal.
 """
 
-import gc
 import os
 from pathlib import Path
 import re
@@ -19,53 +18,71 @@ from anthropic import Anthropic
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-file_path = "./data/broad1.h5ad"
+DATA_DIR = PROJECT_ROOT / "data"
 output_file_path = "./output/"
 OUTPUT_NAME = "broad1_annotated_v2.h5ad"  # differs from the input name
 GENERATED_SCRIPT = PROJECT_ROOT / "generated" / "cs223_llm_step1_scanpy_analysis_v2.py"
 
 
-def analyze_scrna_with_claude(file_path: str, output_file_path: str):
-    file_path = (PROJECT_ROOT / file_path).resolve().as_posix()
-    output_dir = (PROJECT_ROOT / output_file_path).resolve()
-    output_file_path = output_dir.as_posix()
+def describe_h5ad(file_path: str):
+    """Read one file's metadata without loading its expression matrix."""
     print(f"Reading disk-backed dataset metadata: {file_path}", flush=True)
     adata = ad.read_h5ad(file_path, backed="r")
     try:
-        num_cells = adata.n_obs
-        num_genes = adata.n_vars
         obs_columns = list(adata.obs.columns)
-        var_columns = list(adata.var.columns)
-        clusters_found = [
-            col for col in obs_columns
-            if any(name in col.lower() for name in ("cluster", "leiden", "louvain"))
-        ]
-        if clusters_found:
-            primary_cluster_col = clusters_found[0]
-            cluster_counts = adata.obs[primary_cluster_col].value_counts().to_dict()
-            cluster_context = f"Detected clusters ({primary_cluster_col}): {cluster_counts}"
-        else:
-            cluster_context = "No pre-computed structural clusters found in metadata."
-
-        # Candidate batch columns (patient / platform) with number of levels,
-        # so Claude does not have to guess column names.
-        patient_keys = ("patient", "donor", "subject", "individual", "sample")
-        platform_keys = ("platform", "tech", "chemistry", "assay", "method", "batch", "protocol")
-        patient_cols = {c: int(adata.obs[c].nunique()) for c in obs_columns
-                        if any(k in c.lower() for k in patient_keys)}
-        platform_cols = {c: int(adata.obs[c].nunique()) for c in obs_columns
-                         if any(k in c.lower() for k in platform_keys)}
-        batch_context = (f"Candidate patient columns (name: n_levels): {patient_cols or 'none found'}. "
-                         f"Candidate platform columns (name: n_levels): {platform_cols or 'none found'}.")
+        batch_keywords = (
+            "patient", "donor", "subject", "individual", "sample", "platform",
+            "tech", "chemistry", "assay", "method", "batch", "protocol",
+        )
+        return {
+            "num_cells": adata.n_obs,
+            "num_genes": adata.n_vars,
+            "obs_columns": obs_columns,
+            "var_columns": list(adata.var.columns),
+            "cluster_context": [
+                col for col in obs_columns
+                if any(key in col.lower() for key in ("cluster", "leiden", "louvain"))
+            ],
+            "batch_context": [
+                col for col in obs_columns
+                if any(key in col.lower() for key in batch_keywords)
+            ],
+        }
     finally:
         adata.file.close()
-    del adata
-    gc.collect()
-    print(f"Dataset metadata: {num_cells} cells x {num_genes} genes", flush=True)
-    print(f"Batch column candidates: {batch_context}", flush=True)
+
+
+def analyze_scrna_with_claude(file_paths, output_file_path: str):
+    input_paths = [(PROJECT_ROOT / path).resolve().as_posix() for path in file_paths]
+    if not input_paths:
+        raise FileNotFoundError(f"No .h5ad files found in {DATA_DIR}")
+    output_dir = (PROJECT_ROOT / output_file_path).resolve()
+    output_file_path = output_dir.as_posix()
+    dataset_metadata = {path: describe_h5ad(path) for path in input_paths}
+
+    # Keep the prompt template unchanged. Its existing placeholders now describe
+    # every dataset, keyed by absolute input path, rather than only one file.
+    file_path = list(dataset_metadata)
+    num_cells = {path: info["num_cells"] for path, info in dataset_metadata.items()}
+    num_genes = {path: info["num_genes"] for path, info in dataset_metadata.items()}
+    obs_columns = {path: info["obs_columns"] for path, info in dataset_metadata.items()}
+    var_columns = {path: info["var_columns"] for path, info in dataset_metadata.items()}
+    cluster_context = {path: info["cluster_context"] for path, info in dataset_metadata.items()}
+    batch_context = {path: info["batch_context"] for path, info in dataset_metadata.items()}
 
     prompt = f"""
     Act as an expert bioinformatician and Python developer specializing in single-cell RNA sequencing (scRNA-seq) analysis.
+
+    Analyze all input datasets independently using the same workflow.
+    Do not concatenate or integrate cells across different input files.
+    Integration across patients/platforms should happen within each dataset.
+
+    Define analyze_dataset(input_path, output_dir), then loop over all input
+    paths sequentially, calling this function once per dataset.
+
+    The dataset information below is keyed by input path. Use the metadata
+    for the corresponding file when selecting patient/platform columns.
+    Release each dataset from memory before processing the next file.
 
     Dataset information:
     - Cells: {num_cells}, Genes: {num_genes}
@@ -79,20 +96,34 @@ def analyze_scrna_with_claude(file_path: str, output_file_path: str):
     patients and platforms, dimensionality reduction, clustering, and cell type annotation.
 
     Requirements:
-    1. Input: Read the dataset from "{file_path}".
+    1. Input: "{file_path}"
+        - process every path in the list independently.
     2. Quality control and filtering:
-        - Preserve the original QC metrics supplied in cell metadata.
-        - Calculate mitochondrial, ribosomal, and hemoglobin QC metrics when the relevant genes are present.
-        - If no mitochondrial genes are detected, use the existing metadata column pct_counts_mt. Do not overwrite it with zeros.
-        - If neither mitochondrial genes nor existing mitochondrial percentages are available, report that mitochondrial QC is unavailable and skip that filter.
-   - Filter cells with min_genes=200, genes with min_cells=3, and cells with pct_counts_mt < 10 when a valid mitochondrial percentage is available.
+        - Calculate QC metrics from unnormalized counts, including mitochondrial,
+        ribosomal, and hemoglobin percentages when the genes are identifiable.
+        - Keep cells with at least 200 detected genes.
+        - Keep genes detected in at least 3 retained cells.
+        - Keep cells with mitochondrial counts < 10% when mitochondrial QC is available; otherwise, report this and skip that filter.
+        - Save QC plots before filtering and report cell/gene counts before and after filtering.
     3. Doublet removal (Scrublet):
+        - Use the standalone scrublet.Scrublet class and scrub_doublets()
+        separately for each sample. Avoid sc.pp.scrublet because the installed
+        Windows version encounters an int32 overflow for large samples.
+        Report failed samples as untested rather than assigning zero scores.
        - Run on RAW COUNTS before normalization, per sample/patient (use sc.pp.scrublet with batch_key,
          or scrublet directly per batch). Choose the sample/patient column from the candidates above.
        - Store doublet_score and predicted_doublet in obs, then remove predicted doublets.
        - Wrap in try/except: if Scrublet fails, log a warning and continue, never crash the pipeline.
     4. Normalization: normalize_total to 10,000, then log1p.
     5. Feature selection: HVGs (2000), using batch_key (patient) if available with flavor="seurat".
+       - Preserve all-gene log-normalized expression for marker analysis. After identifying HVGs, use this exact order:
+        
+        all_genes = adata
+        adata = all_genes[:, all_genes.var["highly_variable"]].copy()
+        adata.raw = all_genes
+        del all_genes
+
+        Use adata.raw for marker scoring, marker ranking, and the marker dotplot.
     6. Scale (clip max_value=10) on the HVG-subset object, then PCA (50 comps).
     7. Batch correction and integration:
        - Use Harmony via scanpy.external.pp.harmony_integrate on X_pca. If both patient and platform
@@ -113,31 +144,36 @@ def analyze_scrna_with_claude(file_path: str, output_file_path: str):
          (label clusters with a low best score or no markers as "Unassigned").
        - Because Tregs and CD8+ T cells overlap, assign Tregs only if FOXP3 or IL2RA scores clearly
          exceed the CD8+ T score in that cluster.
-       - Also run sc.tl.rank_genes_groups on leiden (wilcoxon, using raw) and save the top 10 genes per
-         cluster to "{output_file_path}/figures/cluster_markers.csv".
-    10. Figures: use matplotlib Agg backend, set sc.settings.figdir = "{output_file_path}/figures", and save:
+       - Run sc.tl.rank_genes_groups on leiden (method="wilcoxon", use_raw=True).
+       - Save the top 10 genes per cluster as cluster_markers.csv inside
+  the current dataset's figures directory.
+    10. Figures: 
+       - use matplotlib Agg backend
+       - Inside analyze_dataset, create a figures subdirectory under the current dataset's output_dir.
+       - Set sc.settings.figdir to that figures directory.
+       - Save all plots for this dataset there.
        - QC violin (n_genes_by_counts, total_counts, pct_counts_mt) BEFORE filtering
        - Scrublet doublet score histogram
        - HVG plot and PCA variance ratio
        - UMAP colored by leiden, cell_type, the patient column, and the platform column
          (one before and one after Harmony if feasible, otherwise after only)
        - Dotplot of the marker genes grouped by cell_type
-    11. Output: Save the final AnnData to "{OUTPUT_NAME}" in "{output_file_path}" (exact filename).
-    Do not overwrite the input file. Write with compression="gzip" (or "lzf" for faster writes).
-    Before saving, set adata.X to the sparse log-normalized matrix from adata.raw (subset to the HVGs) 
-    (such as: adata.X = adata.raw[:, adata.var_names].X.tocsr().astype(np.float32))
-    instead of the dense scaled matrix, and cast obsp["distances"] and obsp["connectivities"] to float32.
+    11. Output: For each input, create a separate directory under "{output_file_path}"
+        using the input filename without its extension.
+            -Save its processed AnnData as <input_stem>_annotated.h5ad there.
+            - Save all figures and cluster_markers.csv in that directory's figures subdirectory.
+            - Do not overwrite input files.
+            - Write with compression="gzip" (or "lzf" for faster writes).
 
-    Computer limit:
-     32 GB RAM. Use standard in-memory Scanpy while minimizing peak memory, including temporary copies.
-    Keep expression matrices in float32. Scaling may promote the matrix to float64, so explicitly cast adata.X back to float32 after scaling and before PCA. Setting PCA's output dtype alone is insufficient.
-    Preserve all-gene log-normalized expression using this exact order:
-    all_genes = adata
-    adata = all_genes[:, all_genes.var["highly_variable"]].copy()
-    adata.raw = all_genes
-    del all_genes
-    Do not assign adata.raw before the HVG subset copy.
-    Avoid duplicating the full expression matrix, and release unused objects before memory-intensive steps.
+    Computer limit: 32 GB RAM.
+        - Keep expression matrices sparse and float32 wherever possible.
+        - Convert expression data to float32 before memory-intensive processing.
+        - Avoid unnecessary full-matrix copies, including a counts layer
+        if it is not needed after doublet detection.
+        - Avoid explicitly densifying the cell-by-HVG matrix.
+        - Use sparse-compatible scaling and PCA with implicit centering.
+        - Preserve all-gene log-normalized expression for marker analysis.
+        - Release unused objects between datasets.
 
     
     - Clear comments for each step and print progress messages (flush=True).
@@ -182,13 +218,20 @@ def analyze_scrna_with_claude(file_path: str, output_file_path: str):
         cwd=PROJECT_ROOT,
         env=environment,
     )
-    expected_output = output_dir / OUTPUT_NAME
     if result.returncode == 0:
-        print(f"Analysis process finished. Expected output: {expected_output}", flush=True)
+        print(
+            f"Analysis process finished. Outputs are under: {output_dir}",
+            flush=True,
+        )
     else:
         print(f"Execution failed with return code {result.returncode}", flush=True)
     return result.returncode
 
 
 if __name__ == "__main__":
-    raise SystemExit(analyze_scrna_with_claude(file_path, output_file_path))
+    #file_paths = sorted(DATA_DIR.glob("*.h5ad"))
+    file_paths = sorted(
+    path for path in DATA_DIR.glob("*.h5ad")
+    if path.name != "pdac_atlas_init.h5ad"
+)
+    raise SystemExit(analyze_scrna_with_claude(file_paths, output_file_path))
