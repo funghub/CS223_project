@@ -231,7 +231,7 @@ def analyze_scrna_with_claude(file_paths, output_file_path: str):
 if __name__ == "__main__":
     #file_paths = sorted(DATA_DIR.glob("*.h5ad"))
     file_paths = sorted(
-    path for path in DATA_DIR.glob("*.h5ad")
-    if path.name != "pdac_atlas_init.h5ad"
-)
+        path for path in DATA_DIR.glob("*.h5ad")
+        if path.name != "pdac_atlas_init.h5ad"
+    )
     raise SystemExit(analyze_scrna_with_claude(file_paths, output_file_path))
