@@ -19,9 +19,8 @@ from anthropic import Anthropic
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data"
-output_file_path = "./output/"
-OUTPUT_NAME = "broad1_annotated_v2.h5ad"  # differs from the input name
-GENERATED_SCRIPT = PROJECT_ROOT / "generated" / "cs223_llm_step1_scanpy_analysis_v2.py"
+output_file_path = "./output_v2.3/"
+GENERATED_SCRIPT = PROJECT_ROOT / "generated" / "cs223_llm_step1_scanpy_analysis_v2.3.py"
 
 
 def describe_h5ad(file_path: str):
@@ -43,10 +42,10 @@ def describe_h5ad(file_path: str):
                 col for col in obs_columns
                 if any(key in col.lower() for key in ("cluster", "leiden", "louvain"))
             ],
-            "batch_context": [
-                col for col in obs_columns
+            "batch_context": {
+                col: int(adata.obs[col].nunique(dropna=True)) for col in obs_columns
                 if any(key in col.lower() for key in batch_keywords)
-            ],
+            },
         }
     finally:
         adata.file.close()
@@ -60,8 +59,7 @@ def analyze_scrna_with_claude(file_paths, output_file_path: str):
     output_file_path = output_dir.as_posix()
     dataset_metadata = {path: describe_h5ad(path) for path in input_paths}
 
-    # Keep the prompt template unchanged. Its existing placeholders now describe
-    # every dataset, keyed by absolute input path, rather than only one file.
+    # Describe every dataset separately, keyed by absolute input path.
     file_path = list(dataset_metadata)
     num_cells = {path: info["num_cells"] for path, info in dataset_metadata.items()}
     num_genes = {path: info["num_genes"] for path, info in dataset_metadata.items()}
@@ -89,7 +87,7 @@ def analyze_scrna_with_claude(file_paths, output_file_path: str):
     - Cell metadata columns (obs): {obs_columns}
     - Gene metadata columns (var): {var_columns}
     - Context: {cluster_context}
-    - Batch info: {batch_context}
+    - Batch candidates (column: number of unique non-missing values): {batch_context}
     - Tissue context: tumor microenvironment (cancer), so expect malignant epithelial cells, CAFs and immune cells.
 
     Using Scanpy, write one script that performs QC, doublet removal, normalization, integration across
@@ -98,6 +96,16 @@ def analyze_scrna_with_claude(file_paths, output_file_path: str):
     Requirements:
     1. Input: "{file_path}"
         - process every path in the list independently.
+        - Process all cells in each input file without tissue filtering.
+        - Preserve the original tissue labels.
+        - The supplied absolute paths identify filenames and metadata only.
+        - Use only each input's filename when generating paths.
+        - The generated script runs with the project root as its working directory.
+        - Import pathlib.Path and construct inputs as:
+              Path("data") / "<input_filename>.h5ad"
+        - Define OUTPUT_ROOT = Path("output_v2.3").
+        - Use filenames or filename stems as DATASET_META keys.
+        - Do not embed machine-specific absolute paths anywhere in the code.
     2. Quality control and filtering:
         - Calculate QC metrics from unnormalized counts, including mitochondrial,
         ribosomal, and hemoglobin percentages when the genes are identifiable.
@@ -124,7 +132,8 @@ def analyze_scrna_with_claude(file_paths, output_file_path: str):
         del all_genes
 
         Use adata.raw for marker scoring, marker ranking, and the marker dotplot.
-    6. Scale (clip max_value=10) on the HVG-subset object, then PCA (50 comps).
+    6. Scale HVGs with sc.pp.scale(zero_center=False, max_value=10), preserving sparse float32 X.
+       Then run PCA (50 comps) with zero_center=True, svd_solver="arpack" for implicit sparse centering.
     7. Batch correction and integration:
        - Use Harmony via scanpy.external.pp.harmony_integrate on X_pca. If both patient and platform
          columns exist, build one combined categorical column (patient + "_" + platform) and use it as the key.
@@ -132,22 +141,23 @@ def analyze_scrna_with_claude(file_paths, output_file_path: str):
        - Compute neighbors (30 PCs, n_neighbors=15) and UMAP from X_pca_harmony (use_rep="X_pca_harmony").
        - If harmonypy is not installed or integration fails, log a warning and fall back to uncorrected PCA.
     8. Clustering: Leiden, resolution 0.5, flavor="igraph", n_iterations=2, directed=False, key "leiden".
-    9. Cell type annotation (marker-based, no external downloads):
-       - Score each cell with sc.tl.score_genes (use adata.raw, keep only markers present in the data):
-         Malignant epithelial: EPCAM, KRT8, KRT18, KRT19, KRT7
-         CAFs: COL1A1, COL1A2, DCN, LUM, FAP, PDGFRB
-         CD8+ T cells: CD3E, CD3D, CD8A, CD8B, GZMB, NKG7
-         Tregs: FOXP3, IL2RA, CTLA4, TIGIT, IKZF2
-         TAMs: CD68, CD163, CSF1R, MRC1, C1QA, APOE
-         Dendritic cells: CD1C, CLEC9A, FCER1A, LILRA4, CLEC10A, IRF8
-       - Assign each Leiden cluster the cell type with the highest mean score; write to obs["cell_type"]
-         (label clusters with a low best score or no markers as "Unassigned").
-       - Because Tregs and CD8+ T cells overlap, assign Tregs only if FOXP3 or IL2RA scores clearly
-         exceed the CD8+ T score in that cluster.
-       - Run sc.tl.rank_genes_groups on leiden (method="wilcoxon", use_raw=True).
-       - Save the top 10 genes per cluster as cluster_markers.csv inside
-  the current dataset's figures directory.
-    10. Figures: 
+    9. Annotation: preserve original labels; refine only assignment populations (no downloads).
+       - Source obs columns: dataset_3 -> "Cell_type"; human_cell_landscape -> "Curated_annotation";
+         Pancreas_Automatic -> "cell_type". Preserve existing columns; copy source labels into
+         "cell_type_original" and initialize "cell_type_refined" from them.
+       - In dataset_3, map "Ductal cell type 2" to "Malignant epithelial cells" using the published
+         classification; retain type 1. CONDITION="T" means tumor sample, not every cell is malignant.
+         The other two datasets are normal references: assign no malignant, CAF, or TAM labels.
+       - Refine original T cells into CD8+ T cells/Tregs, fibroblast/stellate cells into CAFs,
+         and myeloid cells into TAMs/dendritic cells only with coherent known-marker evidence
+         from adata.raw and appropriate sample context. Tumor context is required for CAFs/TAMs.
+       - Retain unrelated or uncertain original labels. Do not force six categories, highest-score
+         assignments, or one label per Leiden cluster. Save reasons in obs["annotation_note"] and
+         original/refined label counts in output_dir / "annotation_changes.csv".
+         Compare label text, not categorical category sets, when flagging changed annotations.
+       - Rank genes by Leiden (Wilcoxon, use_raw=True); save top 10 per cluster as
+         figures/cluster_markers.csv.
+    10. Figures:
        - use matplotlib Agg backend
        - Inside analyze_dataset, create a figures subdirectory under the current dataset's output_dir.
        - Set sc.settings.figdir to that figures directory.
@@ -155,21 +165,24 @@ def analyze_scrna_with_claude(file_paths, output_file_path: str):
        - QC violin (n_genes_by_counts, total_counts, pct_counts_mt) BEFORE filtering
        - Scrublet doublet score histogram
        - HVG plot and PCA variance ratio
-       - UMAP colored by leiden, cell_type, the patient column, and the platform column
+       - UMAP colored by leiden, cell_type_original, cell_type_refined, and available patient/platform columns
          (one before and one after Harmony if feasible, otherwise after only)
-       - Dotplot of the marker genes grouped by cell_type
-    11. Output: For each input, create a separate directory under "{output_file_path}"
-        using the input filename without its extension.
-            -Save its processed AnnData as <input_stem>_annotated.h5ad there.
-            - Save all figures and cluster_markers.csv in that directory's figures subdirectory.
+       - Dotplot of the refinement markers grouped by cell_type_refined, using adata.raw
+    11. Output:
+            - Create a separate directory for each dataset:
+                output_dir = OUTPUT_ROOT / Path(input_path).stem
+            - Save <input_stem>_annotated.h5ad inside that directory.
+            - Save figures and cluster_markers.csv in output_dir / "figures".
+            - Create directories as needed.
             - Do not overwrite input files.
-            - Write with compression="gzip" (or "lzf" for faster writes).
+            - Write with compression="gzip" or "lzf".
 
     Computer limit: 32 GB RAM.
         - Keep expression matrices sparse and float32 wherever possible.
         - Convert expression data to float32 before memory-intensive processing.
         - Avoid unnecessary full-matrix copies, including a counts layer
         if it is not needed after doublet detection.
+        - Preserve adata.X during cleanup; never delete adata.layers[None], which refers to X.
         - Avoid explicitly densifying the cell-by-HVG matrix.
         - Use sparse-compatible scaling and PCA with implicit centering.
         - Preserve all-gene log-normalized expression for marker analysis.
@@ -229,9 +242,9 @@ def analyze_scrna_with_claude(file_paths, output_file_path: str):
 
 
 if __name__ == "__main__":
-    #file_paths = sorted(DATA_DIR.glob("*.h5ad"))
-    file_paths = sorted(
-        path for path in DATA_DIR.glob("*.h5ad")
-        if path.name != "pdac_atlas_init.h5ad"
-    )
+    file_paths = sorted(DATA_DIR.glob("*.h5ad"))
+    #file_paths = sorted(
+       # path for path in DATA_DIR.glob("*.h5ad")
+       # if path.name != "pdac_atlas_init.h5ad"
+   # )
     raise SystemExit(analyze_scrna_with_claude(file_paths, output_file_path))
