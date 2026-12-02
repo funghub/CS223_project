@@ -19,8 +19,8 @@ from anthropic import Anthropic
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data"
-output_file_path = "./output_v2.3/"
-GENERATED_SCRIPT = PROJECT_ROOT / "generated" / "cs223_llm_step1_scanpy_analysis_v2.3.py"
+output_file_path = "./output_v2.4/"
+GENERATED_SCRIPT = PROJECT_ROOT / "generated" / "cs223_llm_step1_scanpy_analysis_v2.4.py"
 
 
 def describe_h5ad(file_path: str):
@@ -103,7 +103,7 @@ def analyze_scrna_with_claude(file_paths, output_file_path: str):
         - The generated script runs with the project root as its working directory.
         - Import pathlib.Path and construct inputs as:
               Path("data") / "<input_filename>.h5ad"
-        - Define OUTPUT_ROOT = Path("output_v2.3").
+        - Define OUTPUT_ROOT = Path("output_v2.4").
         - Use filenames or filename stems as DATASET_META keys.
         - Do not embed machine-specific absolute paths anywhere in the code.
     2. Quality control and filtering:
@@ -141,20 +141,27 @@ def analyze_scrna_with_claude(file_paths, output_file_path: str):
        - Compute neighbors (30 PCs, n_neighbors=15) and UMAP from X_pca_harmony (use_rep="X_pca_harmony").
        - If harmonypy is not installed or integration fails, log a warning and fall back to uncorrected PCA.
     8. Clustering: Leiden, resolution 0.5, flavor="igraph", n_iterations=2, directed=False, key "leiden".
-    9. Annotation: preserve original labels; refine only assignment populations (no downloads).
+    9. Annotate Leiden clusters using original annotations and known markers.
        - Source obs columns: dataset_3 -> "Cell_type"; human_cell_landscape -> "Curated_annotation";
-         Pancreas_Automatic -> "cell_type". Preserve existing columns; copy source labels into
-         "cell_type_original" and initialize "cell_type_refined" from them.
-       - In dataset_3, map "Ductal cell type 2" to "Malignant epithelial cells" using the published
-         classification; retain type 1. CONDITION="T" means tumor sample, not every cell is malignant.
-         The other two datasets are normal references: assign no malignant, CAF, or TAM labels.
-       - Refine original T cells into CD8+ T cells/Tregs, fibroblast/stellate cells into CAFs,
-         and myeloid cells into TAMs/dendritic cells only with coherent known-marker evidence
-         from adata.raw and appropriate sample context. Tumor context is required for CAFs/TAMs.
-       - Retain unrelated or uncertain original labels. Do not force six categories, highest-score
-         assignments, or one label per Leiden cluster. Save reasons in obs["annotation_note"] and
-         original/refined label counts in output_dir / "annotation_changes.csv".
-         Compare label text, not categorical category sets, when flagging changed annotations.
+         Pancreas_Automatic -> "cell_type". Preserve existing columns and copy source labels
+         to obs["cell_type_original"].
+       - Summarize original cell-type proportions and mean marker scores per cluster.
+       - Use the dominant original identity to identify broad cell types.
+       - Refine T-cell clusters into CD8/Treg and myeloid clusters into macrophage/dendritic
+         categories using these markers:
+           CD8 T: CD3D, CD3E, CD8A, CD8B
+           Treg: FOXP3, IL2RA, CTLA4
+           Fibroblast/CAF: COL1A1, COL1A2, DCN, LUM, FAP
+           Macrophage/TAM: CD68, CD163, C1QA, C1QB, CSF1R
+           Dendritic: CD1C, FCER1A, CLEC9A, CLEC10A
+       - Use all-gene log-normalized expression from adata.raw.
+       - In dataset_3, identify malignant epithelial clusters using enrichment for the original
+         "Ductal cell type 2" annotation, following the published classification.
+       - Use CAF/TAM labels only for tumor-associated populations.
+         Keep normal datasets' original broad identities.
+       - Retain other cell types; label mixed or unsupported clusters "Uncertain".
+       - Save one label per cluster in output_dir / "cluster_annotation.csv" and map it onto
+         cells as obs["cluster_cell_type"]. Save marker dotplots for review.
        - Rank genes by Leiden (Wilcoxon, use_raw=True); save top 10 per cluster as
          figures/cluster_markers.csv.
     10. Figures:
@@ -165,9 +172,9 @@ def analyze_scrna_with_claude(file_paths, output_file_path: str):
        - QC violin (n_genes_by_counts, total_counts, pct_counts_mt) BEFORE filtering
        - Scrublet doublet score histogram
        - HVG plot and PCA variance ratio
-       - UMAP colored by leiden, cell_type_original, cell_type_refined, and available patient/platform columns
+       - UMAP colored by leiden, cell_type_original, cluster_cell_type, and available patient/platform columns
          (one before and one after Harmony if feasible, otherwise after only)
-       - Dotplot of the refinement markers grouped by cell_type_refined, using adata.raw
+       - Dotplot of the annotation markers grouped by cluster_cell_type, using adata.raw
     11. Output:
             - Create a separate directory for each dataset:
                 output_dir = OUTPUT_ROOT / Path(input_path).stem
@@ -176,6 +183,7 @@ def analyze_scrna_with_claude(file_paths, output_file_path: str):
             - Create directories as needed.
             - Do not overwrite input files.
             - Write with compression="gzip" or "lzf".
+            - Use slash-free saved keys/column names, e.g. score_Fibroblast_CAF.
 
     Computer limit: 32 GB RAM.
         - Keep expression matrices sparse and float32 wherever possible.
