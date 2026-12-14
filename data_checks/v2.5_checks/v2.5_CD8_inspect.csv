@@ -18,19 +18,6 @@ Name: count, dtype: int64
 
 processed_data/human_cell_landscape_at single_cell_level_annotated.h5ad
 cluster_cell_type
-Idling acinar cells         36744
-Secretory acinar cells      20427
-Ductal cells                17782
-Alpha cells                 16241
-Beta cells                  11308
-Delta cells                  3223
-Activated stellate cells     2181
-Endothelial cells            2080
-Macrophage                    727
-Name: count, dtype: int64 
-
-processed_data/Pancreas_Automatic_cell_type_annotated.h5ad
-cluster_cell_type
 acinar cell                             2654
 stromal cell                            1629
 innate lymphoid cell                    1475
@@ -43,5 +30,18 @@ Macrophage                               307
 erythroblast                             224
 endothelial cell of lymphatic vessel      36
 mesothelial cell                          25
+Name: count, dtype: int64 
+
+processed_data/Pancreas_Automatic_cell_type_annotated.h5ad
+cluster_cell_type
+Idling acinar cells         36744
+Secretory acinar cells      20427
+Ductal cells                17782
+Alpha cells                 16241
+Beta cells                  11308
+Delta cells                  3223
+Activated stellate cells     2181
+Endothelial cells            2080
+Macrophage                    727
 Name: count, dtype: int64 
 

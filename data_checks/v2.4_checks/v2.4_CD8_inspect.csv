@@ -19,19 +19,6 @@ Name: count, dtype: int64
 
 old_processed_data/human_cell_landscape_at single_cell_level_annotated.h5ad
 cluster_cell_type
-Idling acinar cells         35042
-Secretory acinar cells      22348
-Ductal cells                17599
-Alpha cells                 16105
-Beta cells                  11147
-Delta cells                  3338
-Activated stellate cells     2235
-Endothelial cells            2053
-Macrophage                    739
-Name: count, dtype: int64 
-
-old_processed_data/Pancreas_Automatic_cell_type_annotated.h5ad
-cluster_cell_type
 glutamatergic neuron                          316661
 GABAergic neuron                              128894
 Uncertain                                      97532
@@ -48,5 +35,18 @@ erythroblast                                    9971
 oligodendrocyte                                 8095
 chromaffin cell                                 6251
 syncytiotrophoblast cell                        3356
+Name: count, dtype: int64 
+
+old_processed_data/Pancreas_Automatic_cell_type_annotated.h5ad
+cluster_cell_type
+Idling acinar cells         35042
+Secretory acinar cells      22348
+Ductal cells                17599
+Alpha cells                 16105
+Beta cells                  11147
+Delta cells                  3338
+Activated stellate cells     2235
+Endothelial cells            2053
+Macrophage                    739
 Name: count, dtype: int64 
 
