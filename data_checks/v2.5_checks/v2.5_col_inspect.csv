@@ -1,0 +1,52 @@
+
+================================================================================
+processed_data/dataset_3_annotated.h5ad
+  cells: 57164   obs columns: 23
+  obsm keys: ['X_pca', 'X_pca_harmony', 'X_umap']
+  has raw/X: True
+  markers found in raw/var index: ['MUC1', 'GPC1', 'EPCAM', 'KRT19', 'CD274', 'PDCD1', 'FOXP3', 'CD8A']
+  markers NOT found:              []
+
+  cell-type candidates present: ['Cell_type']
+    - Cell_type: dtype=category, n_unique=10, n_missing=0
+      top values: {'Ductal cell type 2': 11256, 'Ductal cell type 1': 10312, 'Endothelial cell': 8985, 'Fibroblast cell': 6708, 'Stellate cell': 5876, 'Macrophage cell': 5349, 'T cell': 3657, 'B cell': 2444}
+
+  patient candidates present: ['Patient']
+    - Patient: dtype=category, n_unique=35, n_missing=0
+      top values: {'T11': 3141, 'T2': 3041, 'T19': 2925, 'T23': 2861, 'N1': 2823, 'N9': 2405, 'T9': 2322, 'T12': 2264}
+
+  all obs columns: ['CELL', 'CONDITION', 'Patient', 'Type', 'Cell_type', 'cell_type_original', 'n_genes_by_counts', 'total_counts', 'total_counts_ribo', 'pct_counts_ribo', 'total_counts_hb', 'pct_counts_hb', 'n_genes', 'doublet_score', 'predicted_doublet', 'leiden', 'annotation_group', 'score_CD8 T', 'score_Treg', 'score_Fibroblast_CAF', 'score_Macrophage_TAM', 'score_Dendritic', 'cluster_cell_type']
+
+================================================================================
+processed_data/human_cell_landscape_at single_cell_level_annotated.h5ad
+  cells: 110713   obs columns: 44
+  obsm keys: ['X_pca', 'X_pca_harmony', 'X_umap']
+  has raw/X: True
+  markers found in raw/var index: ['MUC1', 'GPC1', 'EPCAM', 'KRT19', 'CD274', 'FOXP3', 'CD8A']
+  markers NOT found:              ['PDCD1']
+
+  cell-type candidates present: ['cell_type']
+    - cell_type: dtype=category, n_unique=9, n_missing=0
+      top values: {'pancreatic acinar cell': 57330, 'pancreatic ductal cell': 17408, 'pancreatic A cell': 16657, 'type B pancreatic cell': 11039, 'pancreatic D cell': 3247, 'pancreatic stellate cell': 2158, 'endothelial cell': 2048, 'macrophage': 539}
+
+  patient candidates present: []
+
+  all obs columns: ['Dataset', 'donor_id', 'suspension_type', 'Original_annotation', 'CellHint_harmonised_group', 'Curated_annotation', 'assay_ontology_term_id', 'cell_type_ontology_term_id', 'development_stage_ontology_term_id', 'disease_ontology_term_id', 'is_primary_data', 'self_reported_ethnicity_ontology_term_id', 'sex_ontology_term_id', 'tissue_type', 'tissue_ontology_term_id', 'cell_type', 'assay', 'disease', 'sex', 'tissue', 'self_reported_ethnicity', 'development_stage', 'observation_joinid', 'cell_type_original', 'n_genes_by_counts', 'total_counts', 'total_counts_mt', 'pct_counts_mt', 'total_counts_ribo', 'pct_counts_ribo', 'total_counts_hb', 'pct_counts_hb', 'n_genes', 'doublet_score', 'predicted_doublet', 'harmony_key', 'leiden', 'annotation_group', 'score_CD8 T', 'score_Treg', 'score_Fibroblast_CAF', 'score_Macrophage_TAM', 'score_Dendritic', 'cluster_cell_type']
+
+================================================================================
+processed_data/Pancreas_Automatic_cell_type_annotated.h5ad
+  cells: 10602   obs columns: 59
+  obsm keys: ['X_global_umap', 'X_main_cluster_umap', 'X_pca', 'X_pca_harmony', 'X_umap']
+  has raw/X: True
+  markers found in raw/var index: ['MUC1', 'GPC1', 'EPCAM', 'KRT19', 'CD274', 'PDCD1', 'CD8A']
+  markers NOT found:              ['FOXP3']
+
+  cell-type candidates present: ['cell_type']
+    - cell_type: dtype=category, n_unique=13, n_missing=0
+      top values: {'acinar cell': 2610, 'stromal cell': 1541, 'innate lymphoid cell': 1438, 'pancreatic ductal cell': 1191, 'endothelial cell of vascular tree': 1136, 'endocrine cell': 1115, 'smooth muscle cell': 613, 'myeloid cell': 346}
+
+  patient candidates present: ['sample']
+    - sample: dtype=category, n_unique=10602, n_missing=0
+      top values: {'exp7-human-100well.CTATCTCCTCGTCCGTCCT': 1, 'exp7-human-100well.TGCTAATTCTCATTATTACC': 1, 'exp7-human-101well.AAACCATAGTGATGATCGTA': 1, 'exp7-human-101well.CAGTATCCTGGTCGCGTCA': 1, 'exp7-human-101well.CGCCATTCTGGTCCAGGAG': 1, 'exp7-human-101well.GGACTTGATCAAGCTTCAT': 1, 'exp7-human-101well.TGGTAGGCTCTGCTTCGAC': 1, 'exp7-human-101well.TTGATTCCTTCTGCTTCGAC': 1}
+
+  all obs columns: ['All_reads', 'Batch', 'Development_day', 'Exon_reads', 'Experiment_batch', 'donor_id', 'Intron_reads', 'Main_cluster_name', 'Organ_cell_lineage', 'RT_group', 'batch', 'n_counts', 'sample', 'BCA_beta', 'BCA_cluster_info', 'MCA_beta', 'Matched_BCA_cell_name', 'Matched_MCA_cell_name', 'sub_cluster_id', 'sub_cluster_name', 'assay_ontology_term_id', 'disease_ontology_term_id', 'tissue_ontology_term_id', 'development_stage_ontology_term_id', 'cell_type_ontology_term_id', 'self_reported_ethnicity_ontology_term_id', 'suspension_type', 'sex_ontology_term_id', 'is_primary_data', 'tissue_type', 'cell_type', 'assay', 'disease', 'sex', 'tissue', 'self_reported_ethnicity', 'development_stage', 'observation_joinid', 'cell_type_original', 'n_genes_by_counts', 'total_counts', 'total_counts_mt', 'pct_counts_mt', 'total_counts_ribo', 'pct_counts_ribo', 'total_counts_hb', 'pct_counts_hb', 'n_genes', 'doublet_score', 'predicted_doublet', 'harmony_key', 'leiden', 'annotation_group', 'score_CD8 T', 'score_Treg', 'score_Fibroblast_CAF', 'score_Macrophage_TAM', 'score_Dendritic', 'cluster_cell_type']

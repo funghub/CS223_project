@@ -1,0 +1,153 @@
+tissue 15
+tissue
+telencephalon    416109
+cerebellum       262441
+adrenal gland     86303
+lung              49742
+kidney            37512
+liver             22948
+heart             21715
+eye               11973
+intestine         11968
+pancreas          10602
+placenta           6802
+muscle organ       6194
+spleen             3048
+stomach            2835
+thymus             2046
+Name: count, dtype: int64 
+
+Organ_cell_lineage 172
+Organ_cell_lineage
+Cerebrum-Excitatory neurons                       299006
+Cerebrum-Inhibitory neurons                        82714
+Cerebellum-Granule neurons                         74913
+Adrenal-Adrenocortical cells                       73107
+Cerebellum-Purkinje neurons                        67990
+Cerebellum-Astrocytes                              64797
+Cerebellum-Inhibitory interneurons                 30709
+Lung-Bronchiolar and alveolar epithelial cells     23739
+Kidney-Metanephric cells                           22027
+Lung-Stromal cells                                 19322
+Heart-Cardiomyocytes                               14455
+Cerebellum-Unipolar brush cells                    12461
+Cerebrum-Astrocytes                                11782
+Cerebrum-Limbic system neurons                     11369
+Liver-Hepatoblasts                                 10909
+Kidney-Mesangial cells                             10559
+Liver-Erythroblasts                                 9003
+Intestine-Intestinal epithelial cells               5872
+Adrenal-Chromaffin cells                            4801
+Cerebellum-SLC24A4_PEX5L positive cells             4774
+Cerebrum-Oligodendrocytes                           4203
+Cerebellum-Oligodendrocytes                         3860
+Adrenal-Vascular endothelial cells                  3640
+Eye-Retinal progenitors and Muller glia             3629
+Cerebrum-SKOR2_NPSR1 positive cells                 3614
+Name: count, dtype: int64 
+
+donor_id 28
+donor_id
+H27471    182268
+H27431    164400
+H27474    160434
+H27477     91662
+H27472     56127
+H27634     52288
+H27464     44502
+H27058     32152
+H27098     27137
+H27552     18176
+H26547     16169
+H27423     13256
+H27771     12433
+H27473     11471
+H27870     10633
+H26350     10014
+H27772      9095
+H27798      7763
+H27915      7683
+H27876      5655
+H27432      3839
+H27295      3571
+H27909      3269
+H27799      2885
+H27948      2365
+Name: count, dtype: int64 
+
+10602 cell_type
+acinar cell                             2608
+stromal cell                            1541
+innate lymphoid cell                    1438
+pancreatic ductal cell                  1191
+endothelial cell of vascular tree       1137
+endocrine cell                          1114
+smooth muscle cell                       614
+myeloid cell                             346
+glial cell                               263
+erythroblast                             225
+enteric neuron                            60
+endothelial cell of lymphatic vessel      38
+mesothelial cell                          27
+hematopoietic stem cell                    0
+ciliated epithelial cell                   0
+blood vessel endothelial cell              0
+squamous epithelial cell                   0
+bipolar neuron                             0
+granule cell                               0
+Purkinje cell                              0
+Name: count, dtype: int64
+old_processed_data/dataset_3_annotated.h5ad
+  doublet_score NaN: 0  predicted_doublet: {'False': 56989}
+cluster_cell_type
+CAF                     11028
+Malignant epithelial    10648
+Ductal cell type 1      10299
+Endothelial cell         8883
+TAM                      4860
+CD8 T cell               2906
+B cell                   2175
+Acinar cell              1873
+Ductal cell type 2       1169
+Fibroblast cell           907
+Endocrine cell            618
+Stellate cell             559
+Macrophage                549
+T cell                    509
+Dendritic cell              6
+Name: count, dtype: int64
+old_processed_data/human_cell_landscape_at single_cell_level_annotated.h5ad
+  harmony_key unique: 20
+  doublet_score NaN: 0  predicted_doublet: {'False': 110606}
+cluster_cell_type
+Idling acinar cells         35042
+Secretory acinar cells      22348
+Ductal cells                17599
+Alpha cells                 16105
+Beta cells                  11147
+Delta cells                  3338
+Activated stellate cells     2235
+Endothelial cells            2053
+Macrophage                    739
+Name: count, dtype: int64
+old_processed_data/Pancreas_Automatic_cell_type_annotated.h5ad
+  harmony_key unique: 39
+  doublet_score NaN: 0  predicted_doublet: {'False': 952238}
+cluster_cell_type
+glutamatergic neuron                          316661
+GABAergic neuron                              128894
+Uncertain                                      97532
+cortical cell of adrenal gland                 77280
+astrocyte                                      74450
+Purkinje cell                                  73114
+stromal cell                                   47929
+epithelial cell of lower respiratory tract     41921
+endothelial cell of vascular tree              20994
+cardiac muscle cell                            17009
+unknown                                        14928
+hepatoblast                                    13853
+erythroblast                                    9971
+oligodendrocyte                                 8095
+chromaffin cell                                 6251
+syncytiotrophoblast cell                        3356
+Name: count, dtype: int64
