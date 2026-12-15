@@ -1,0 +1,94 @@
+tissue 1
+tissue
+pancreas    10602
+Name: count, dtype: int64 
+
+Organ_cell_lineage 14
+Organ_cell_lineage
+Pancreas-Acinar cells                   2610
+Pancreas-Stromal cells                  1497
+Pancreas-Lymphoid cells                 1438
+Pancreas-Ductal cells                   1191
+Pancreas-Vascular endothelial cells     1136
+Pancreas-Islet endocrine cells          1115
+Pancreas-Smooth muscle cells             613
+Pancreas-Myeloid cells                   346
+Pancreas-ENS glia                        263
+Pancreas-Erythroblasts                   225
+Pancreas-ENS neurons                      60
+Pancreas-CCL19_CCL21 positive cells       44
+Pancreas-Lymphatic endothelial cells      37
+Pancreas-Mesothelial cells                27
+Name: count, dtype: int64 
+
+donor_id 3
+donor_id
+H27870    6334
+H27876    3670
+H27948     598
+Name: count, dtype: int64 
+
+10602 cell_type
+acinar cell                             2610
+stromal cell                            1541
+innate lymphoid cell                    1438
+pancreatic ductal cell                  1191
+endothelial cell of vascular tree       1136
+endocrine cell                          1115
+smooth muscle cell                       613
+myeloid cell                             346
+glial cell                               263
+erythroblast                             225
+enteric neuron                            60
+endothelial cell of lymphatic vessel      37
+mesothelial cell                          27
+Name: count, dtype: int64
+processed_data/dataset_3_annotated.h5ad
+  doublet_score NaN: 0  predicted_doublet: {'False': 57164}
+cluster_cell_type
+CAF                     11078
+Malignant epithelial    10603
+Ductal cell type 1      10424
+Endothelial cell         8958
+TAM                      4655
+CD8 T cell               3164
+B cell                   2125
+Acinar cell              1856
+Ductal cell type 2       1055
+Fibroblast cell           936
+Endocrine cell            618
+Stellate cell             579
+Macrophage                564
+T cell                    549
+Name: count, dtype: int64
+processed_data/human_cell_landscape_at single_cell_level_annotated.h5ad
+  harmony_key unique: 3
+  doublet_score NaN: 0  predicted_doublet: {'False': 10602}
+cluster_cell_type
+acinar cell                             2654
+stromal cell                            1629
+innate lymphoid cell                    1475
+pancreatic ductal cell                  1159
+endothelial cell of vascular tree       1135
+endocrine cell                          1105
+smooth muscle cell                       531
+glial cell                               322
+Macrophage                               307
+erythroblast                             224
+endothelial cell of lymphatic vessel      36
+mesothelial cell                          25
+Name: count, dtype: int64
+processed_data/Pancreas_Automatic_cell_type_annotated.h5ad
+  harmony_key unique: 20
+  doublet_score NaN: 0  predicted_doublet: {'False': 110713}
+cluster_cell_type
+Idling acinar cells         36744
+Secretory acinar cells      20427
+Ductal cells                17782
+Alpha cells                 16241
+Beta cells                  11308
+Delta cells                  3223
+Activated stellate cells     2181
+Endothelial cells            2080
+Macrophage                    727
+Name: count, dtype: int64

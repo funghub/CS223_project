@@ -1,0 +1,52 @@
+old_processed_data/dataset_3_annotated.h5ad
+cluster_cell_type
+CAF                     11028
+Malignant epithelial    10648
+Ductal cell type 1      10299
+Endothelial cell         8883
+TAM                      4860
+CD8 T cell               2906
+B cell                   2175
+Acinar cell              1873
+Ductal cell type 2       1169
+Fibroblast cell           907
+Endocrine cell            618
+Stellate cell             559
+Macrophage                549
+T cell                    509
+Dendritic cell              6
+Name: count, dtype: int64 
+
+old_processed_data/human_cell_landscape_at single_cell_level_annotated.h5ad
+cluster_cell_type
+glutamatergic neuron                          316661
+GABAergic neuron                              128894
+Uncertain                                      97532
+cortical cell of adrenal gland                 77280
+astrocyte                                      74450
+Purkinje cell                                  73114
+stromal cell                                   47929
+epithelial cell of lower respiratory tract     41921
+endothelial cell of vascular tree              20994
+cardiac muscle cell                            17009
+unknown                                        14928
+hepatoblast                                    13853
+erythroblast                                    9971
+oligodendrocyte                                 8095
+chromaffin cell                                 6251
+syncytiotrophoblast cell                        3356
+Name: count, dtype: int64 
+
+old_processed_data/Pancreas_Automatic_cell_type_annotated.h5ad
+cluster_cell_type
+Idling acinar cells         35042
+Secretory acinar cells      22348
+Ductal cells                17599
+Alpha cells                 16105
+Beta cells                  11147
+Delta cells                  3338
+Activated stellate cells     2235
+Endothelial cells            2053
+Macrophage                    739
+Name: count, dtype: int64 
+
