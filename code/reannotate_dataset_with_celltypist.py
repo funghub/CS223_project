@@ -1,6 +1,6 @@
 """Reannotate immune candidates in any or all three datasets with CellTypist.
 
-Run: python code/reannotate_dataset3_immune_celltypist.py
+Run: python code/reannotate_dataset_with_celltypist.py
 Only the other two: add --datasets human_cell_landscape pancreas
 Inspect inputs without predicting or writing: add --dry-run
 Existing output H5ADs are skipped unless --overwrite is supplied.
@@ -32,6 +32,9 @@ from scipy import sparse
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_NAME = "Immune_All_Low.pkl"
 # Use broad ORIGINAL identities, not the earlier inferred CD8 cluster labels.
+# The current output folders contain the opposite atlas types from their names:
+# human_cell_landscape... contains fetal pancreas, and Pancreas_Automatic...
+# contains adult Human Cell Landscape. Match labels to file contents, not names.
 DATASETS = {
     "dataset_3": {
         "input_stem": "dataset_3", "output_stem": "dataset_3",
@@ -40,17 +43,13 @@ DATASETS = {
     "human_cell_landscape": {
         "input_stem": "human_cell_landscape_at single_cell_level",
         "output_stem": "human_cell_landscape",
-        "immune_labels": {"Macrophages"},
+        "immune_labels": {"innate lymphoid cell", "myeloid cell"},
+        "developmental_reference": True,
     },
     "pancreas": {
         "input_stem": "Pancreas_Automatic_cell_type",
         "output_stem": "Pancreas_Automatic_cell_type",
-        "immune_labels": {
-            "innate lymphoid cell", "myeloid cell", "thymocyte", "microglial cell",
-            "professional antigen presenting cell", "hematopoietic cell",
-            "hematopoietic stem cell",
-        },
-        "developmental_reference": True,
+        "immune_labels": {"Macrophages"},
     },
 }
 PREVIOUS_IMMUNE_LABELS = {"CD8 T cell", "T cell", "Treg", "TAM", "Macrophage", "Dendritic cell", "B cell"}
@@ -222,7 +221,11 @@ def load_candidates(input_path, immune_labels):
             raise ValueError("Unique gene symbols in .raw are required.")
         selected = obs["cell_type_original"].astype(str).isin(immune_labels).to_numpy()
         if not selected.any():
-            raise ValueError("No cells matched the dataset's configured original immune labels.")
+            available = sorted(obs["cell_type_original"].dropna().astype(str).unique())
+            raise ValueError(
+                f"No cell_type_original labels matched {sorted(immune_labels)} in {input_path}. "
+                f"Available labels: {available}"
+            )
         raw = handle["raw/X"]
         matrix = ad.io.sparse_dataset(raw) if isinstance(raw, h5py.Group) else raw
         x = matrix[np.flatnonzero(selected), :]
@@ -365,6 +368,8 @@ def process_dataset(dataset_name, config, input_path, output_dir, final, args):
         "previous_immune_labels_not_assessed": int(excluded.sum()),
         "missing_marker_genes": {label: [g for g in panel if g not in immune.var_names] for label, panel in PANELS.items()},
         "metadata_sources": {
+            "original_annotation": "cell_type_original",
+            "previous_cluster_annotation": "cluster_cell_type",
             "Patient": "Patient" if "Patient" in source_obs else "donor_id",
             "CONDITION": "CONDITION" if "CONDITION" in source_obs else "disease (normal -> N; other diagnoses retained)",
         },
@@ -401,7 +406,7 @@ def main():
     for name in dict.fromkeys(args.datasets):
         config = DATASETS[name]
         stem = config["input_stem"]
-        input_path = ROOT / "output_v2.4" / stem / f"{stem}_annotated.h5ad"
+        input_path = ROOT / "output" / stem / f"{stem}_annotated.h5ad"
         output_stem = config["output_stem"] + "_immune_celltypist"
         output_dir = ROOT / "output" / output_stem
         final = output_dir / f"{output_stem}.h5ad"
