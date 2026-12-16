@@ -132,6 +132,7 @@ def find_file(name):
         ROOT / "output" / "step2b" / "dataset_3" / "sigcom_lincs",
         ROOT / "output" / "step2b" / "dataset_3",
         ROOT / "output" / "step3b" / "normal_reference_screening",
+        
         Path(__file__).parent,
     )
     for d in search_dirs:
@@ -341,6 +342,41 @@ def run(path):
                 width=panel_width(len(target_genes), 0.45, 1.5),
             )
         )
+
+    # Normal-reference concern computed from Step 3b's gene-level screen
+    # and weighted by each bubble's target-antigen expression.
+    normal_risk = None
+    if step2:
+        reference_path = find_file("candidate_comparison.csv")
+        if reference_path:
+            reference = pd.read_csv(reference_path)
+            reference_cols = [c for c in NORMAL_COLS.values() if c in reference.columns]
+            if "gene" in reference and reference_cols:
+                normal_by_gene = reference.set_index("gene")[reference_cols].max(axis=1)
+                risk_genes = [g for g in available_targets if g in normal_by_gene.index]
+                if risk_genes:
+                    weights = pct_on[risk_genes].to_numpy(float)
+                    risks = normal_by_gene.reindex(risk_genes).to_numpy(float)
+                    denominator = weights.sum(axis=1)
+                    values = np.divide(
+                        (weights * risks[None, :]).sum(axis=1),
+                        denominator,
+                        out=np.full(len(weights), np.nan),
+                        where=denominator > 0,
+                    )
+                    normal_risk = pd.DataFrame(
+                        {"weighted normal detection [%]": values}, index=idx
+                    )
+                    panels.append(
+                        dict(
+                            kind="heat",
+                            data=normal_risk,
+                            pct=True,
+                            title="Normal-reference detection\nweighted by target expression",
+                            width=1.35,
+                        )
+                    )
+    if target_genes:    
         panels.append(
             dict(
                 kind="heat",
@@ -397,6 +433,9 @@ def run(path):
     for g in target_genes:
         summary[f"mean_{g}"] = means[g].to_numpy()
         summary[f"pct_expressing_{g}"] = pct_on[g].to_numpy()
+    if normal_risk is not None:
+        summary[
+        "weighted_max_normal_reference_detection_pct"] = normal_risk.iloc[:, 0].to_numpy()
     if compound_scores is not None:
         for c, v in compound_scores.items():
             summary[f"predicted_efficacy: {c}"] = v.to_numpy()

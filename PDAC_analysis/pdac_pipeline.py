@@ -140,20 +140,23 @@ class PDACPipeline:
         self.run_script("step3a")
         self.run_script("step3b")
 
-    def bubbletree(self, step: int) -> None:
-        input_file = (
-            self.root
-            / "processed_data"
-            / "dataset_3_immune_celltypist.h5ad"
-        )
-        if not input_file.is_file():
-            raise FileNotFoundError(
-                "BubbleTree input is missing; run preprocessing and reannotation first: "
-                f"{input_file}"
-            )
+    def bubbletree(self, step: int, datasets: list[str]) -> None:
+        output_names = {
+            "dataset_3": "dataset_3_immune_celltypist",
+            "human_cell_landscape": "human_cell_landscape_immune_celltypist",
+            "pancreas": "Pancreas_Automatic_cell_type_immune_celltypist",
+        }
         output_dir = self.root / "output" / f"bubbletree_v9_step{step}"
         output_dir.mkdir(parents=True, exist_ok=True)
-        self.run_script("bubbletree", "--step", str(step), str(input_file))
+        for dataset in datasets:
+            output_name = output_names[dataset]
+            input_file = self.root / "processed_data" / f"{output_name}.h5ad"
+            if not input_file.is_file():
+                raise FileNotFoundError(
+                    "BubbleTree input is missing; run preprocessing and reannotation first: "
+                    f"{input_file}"
+                )
+            self.run_script("bubbletree", "--step", str(step), str(input_file))
 
     def run(
         self,
@@ -171,16 +174,16 @@ class PDACPipeline:
         if stage in {"reannotate", "all"}:
             self.reannotate(datasets)
         if stage == "all":
-            self.bubbletree(1)
+            self.bubbletree(1, datasets)
         if stage in {"step2", "all"}:
             self.step2(prepare_only, skip_search, search_only, n_perms)
         if stage in {"step3", "all"}:
             self.step3()
         if stage == "bubbletree":
-            self.bubbletree(1)
-            self.bubbletree(3)
+            self.bubbletree(1, datasets)
+            self.bubbletree(3, ["dataset_3"])
         elif stage == "all":
-            self.bubbletree(3)
+            self.bubbletree(3, ["dataset_3"])
 
 
 def parse_args() -> argparse.Namespace:
