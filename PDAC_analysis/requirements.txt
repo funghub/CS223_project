@@ -1,0 +1,22 @@
+# Core single-cell analysis
+anndata
+scanpy
+numpy
+pandas
+scipy
+h5py
+matplotlib
+
+# Preprocessing, integration, and clustering
+harmonypy
+scrublet
+scikit-learn
+python-igraph
+leidenalg
+
+# Cell annotation and cell-cell communication
+celltypist
+liana
+
+# HTTP access used by SigCom/LINCS and HGNC reference retrieval
+requests
