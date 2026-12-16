@@ -11,6 +11,7 @@ PDAC_analysis/
 ├── pdac_pipeline.py
 ├── requirements.txt
 ├── scripts/
+│   ├── cs223_llm_step1_scanpy_analysis_v2.5.py
 │   ├── cs223_llm_step1_scanpy_analysis_v2.4.py
 │   ├── reannotate_dataset_with_celltypist.py
 │   ├── c223_PDAC_step2a_v2.1.py
