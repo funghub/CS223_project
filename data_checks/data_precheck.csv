@@ -1,0 +1,12 @@
+data/dataset_3.h5ad
+  X max 8190.0 | integer-valued True | has raw False
+  markers in var: ['MUC1', 'GPC1', 'EPCAM', 'KRT19', 'CD274', 'PDCD1', 'FOXP3', 'CD8A']
+  markers absent from var: []
+data/human_cell_landscape_at single_cell_level.h5ad
+  X max 23361.0 | integer-valued True | has raw False
+  markers in var: ['MUC1', 'GPC1', 'EPCAM', 'KRT19', 'CD274', 'FOXP3', 'CD8A']
+  markers absent from var: ['PDCD1']
+data/Pancreas_Automatic_cell_type.h5ad
+  X max 409.0 | integer-valued True | has raw False
+  markers in var: ['MUC1', 'GPC1', 'EPCAM', 'KRT19', 'CD274', 'PDCD1', 'CD8A']
+  markers absent from var: ['FOXP3']
