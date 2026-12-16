@@ -40,6 +40,20 @@ SCRIPT_NAMES = {
     "bubbletree": "bubbletree_v9.py",
 }
 
+# Incoming filenames -> canonical filenames used by the analysis scripts.
+# The scripts currently use the longer atlas names for the two reference files.
+INPUT_RENAMES = {
+    "30747cff-bc75-41f1-8d64-e6144075ff5a_init.h5ad":
+        "Pancreas_Automatic_cell_type.h5ad",
+    "StdWf1_PRJCA001063_CRC_besca2.raw.h5ad": "dataset_3.h5ad",
+    "f6271b1a-71f7-4c4e-a109-c9949ac42bc1_init.h5ad":
+        "human_cell_landscape_at single_cell_level.h5ad",
+    # Accept the extension as written in the request as well.
+    "30747cff-bc75-41f1-8d64-e6144075ff5a_init.h5ed":
+        "Pancreas_Automatic_cell_type.h5ad",
+}
+
+
 # LEGACY_SCRIPT_NAMES = {
 #     "step2a": "c223_PDAC_step2a_v2.1.py",
 #     "step2b": "step_2b_v2.1.py",
@@ -72,6 +86,25 @@ class PDACPipeline:
             logging.warning("Data directory does not exist yet: %s", self.root / "data")
         for stage in SCRIPT_NAMES:
             self.script(stage)
+
+    def rename_input_files(self) -> None:
+        """Rename incoming atlas files to the names expected by the scripts."""
+        data_dir = self.root / "data"
+        data_dir.mkdir(parents=True, exist_ok=True)
+        for source_name, target_name in INPUT_RENAMES.items():
+            source = data_dir / source_name
+            target = data_dir / target_name
+            if not source.exists():
+                continue
+            if target.exists():
+                logging.warning(
+                    "Keeping existing input %s; source %s was not overwritten.",
+                    target.name,
+                    source.name,
+                )
+                continue
+            source.rename(target)
+            logging.info("Renamed input: %s -> %s", source.name, target.name)
 
     def preprocess(self) -> None:
         self.run_script("preprocess")
@@ -131,6 +164,7 @@ class PDACPipeline:
         search_only: bool,
         n_perms: int,
     ) -> None:
+        self.rename_input_files()
         self.validate_layout()
         if stage in {"preprocess", "all"}:
             self.preprocess()

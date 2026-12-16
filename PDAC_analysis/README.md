@@ -52,6 +52,18 @@ data/human_cell_landscape_at single_cell_level.h5ad
 data/Pancreas_Automatic_cell_type.h5ad
 ```
 
+At startup, `pdac_pipeline.py` automatically renames these incoming files to
+the canonical names above when they are present:
+
+```text
+30747cff-bc75-41f1-8d64-e6144075ff5a_init.h5ad -> Pancreas_Automatic_cell_type.h5ad
+StdWf1_PRJCA001063_CRC_besca2.raw.h5ad          -> dataset_3.h5ad
+f6271b1a-71f7-4c4e-a109-c9949ac42bc1_init.h5ad -> human_cell_landscape_at single_cell_level.h5ad
+```
+
+Existing destination files are never overwritten. The pipeline also accepts
+the pancreas source extension `.h5ed` as written in the project notes.
+
 ## Running the pipeline
 
 Run the complete workflow:
