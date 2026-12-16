@@ -312,6 +312,86 @@ def run(path):
             )
         )
 
+    # Add condition metadata
+    if cfg["condition"] in obs.columns:
+        cats["condition"] = obs[cfg["condition"]].astype(str).to_numpy()
+
+    tabs = {
+        n: pd.crosstab(labels, v).reindex(idx, fill_value=0)
+        for n, v in cats.items()
+    }
+    fracs = {
+        n: t.div(t.sum(axis=1), axis=0)
+        for n, t in tabs.items()
+    }
+
+    # Add condition panel
+    if "condition" in fracs:
+        panels.append(
+            dict(
+                kind="tiles",
+                data=fracs["condition"],
+                title="Condition [%]\nof each bubble",
+                width=panel_width(
+                    fracs["condition"].shape[1],
+                    0.24,
+                    1.2,
+                ),
+            )
+        )
+
+    # Add checkpoint-pair co-expression panel
+    if STEP == 3:
+        checkpoint_genes = sorted({
+            gene
+            for pair in CHECKPOINT_PAIRS
+            for gene in pair
+        })
+
+        checkpoint_expr = get_expression(adata, checkpoint_genes)
+        checkpoint_pairs = {}
+
+        for ligand, receptor in CHECKPOINT_PAIRS:
+            if (
+                ligand in checkpoint_expr.columns
+                and receptor in checkpoint_expr.columns
+            ):
+                pair_name = f"{ligand}/{receptor}"
+
+                pair_values = np.minimum(
+                    checkpoint_expr[ligand].to_numpy(),
+                    checkpoint_expr[receptor].to_numpy(),
+                )
+
+                checkpoint_pairs[pair_name] = (
+                    pd.Series(pair_values, index=labels)
+                    .groupby(level=0)
+                    .mean()
+                    .reindex(idx)
+                )
+
+        if checkpoint_pairs:
+            checkpoint_panel = pd.DataFrame(
+                checkpoint_pairs,
+                index=idx,
+            )
+
+            panels.append(
+                dict(
+                    kind="heat",
+                    data=checkpoint_panel,
+                    title=(
+                        "Checkpoint-pair co-expression proxy\n"
+                        "min ligand/receptor log-norm expression"
+                    ),
+                    width=panel_width(
+                        checkpoint_panel.shape[1],
+                        0.42,
+                        1.8,
+                    ),
+                )
+            )
+
     # report targets is which genes are included in the bubbletree
     report_targets = ["MUC1", "GPC1", "CLDN18", "CEACAM6",]
     step2 = STEP == 3 and cfg["step2"]
