@@ -2,16 +2,35 @@ import h5py
 import pandas as pd
 from pathlib import Path
 
+try:
+    from anndata.io import read_elem            # anndata >= 0.11
+except Exception:
+    from anndata.experimental import read_elem  # older anndata
+
 INPUT_FILES = [
-    "old_processed_data/dataset_3_annotated.h5ad",
-    "old_processed_data/human_cell_landscape_at single_cell_level_annotated.h5ad",
-    "old_processed_data/Pancreas_Automatic_cell_type_annotated.h5ad",
+    'processed_data/dataset_3_immune_celltypist.h5ad',
+    'processed_data/human_cell_landscape_immune_celltypist.h5ad',
+    'processed_data/Pancreas_Automatic_cell_type_immune_celltypist.h5ad',
 ]
 
-CELLTYPE_CANDIDATES = ["Cell_type", "cell_type", "celltype", "cluster_cel_type"]
+CELLTYPE_CANDIDATES = ["Cell_type", "cell_type", "celltype", "cluster_cell_type"]
 PATIENT_CANDIDATES  = ["Patient", "patient", "patient_id", "sample"]
-GENES = ["MUC1", "GPC1", "EPCAM", "KRT19", "CD274", "PDCD1", "FOXP3", "CD8A"]
 
+GENES = [
+    "S100P",
+    "CLDN18",
+    "CEACAM6",
+    "TFF1",
+    "MUC1"
+    "CD274",
+    "PDCD1",
+    "TIGIT",
+    "HAVCR2",
+    "LGALS9",
+    "NECTIN2",
+    "FXYD3", "C19orf33", "MUC1", "GPC1", "TSPAN1", "LYZ", "C15orf48", "GPRC5A", "FXYD5", "LCN2",
+    "S100P", "TMC5", "CRIP1", "NQO1", "CTSE", "TFF1", "CEACAM6", "GPX2", "TFF3", "TFF2", "CLDN18"
+]
 for data in INPUT_FILES:
     print("\n" + "=" * 80)
     print(data)

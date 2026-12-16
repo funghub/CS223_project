@@ -6,9 +6,10 @@ try:
 except Exception:
     from anndata.experimental import read_elem  # older anndata
 
-for p in ["processed_data/dataset_3_annotated.h5ad",
-          "processed_data/human_cell_landscape_at single_cell_level_annotated.h5ad",
-          "processed_data/Pancreas_Automatic_cell_type_annotated.h5ad",]:
+for p in ['processed_data/dataset_3_immune_celltypist.h5ad',
+          'processed_data/human_cell_landscape_immune_celltypist.h5ad',
+          'processed_data/Pancreas_Automatic_cell_type_immune_celltypist.h5ad',
+          ]:
     with h5py.File(p, "r") as f:
         obs = read_elem(f["obs"])
-    print(p); print(obs["cluster_cell_type"].value_counts(), "\n")
+    print(p); print(obs["cell_type_immune_refined"].value_counts(), "\n")

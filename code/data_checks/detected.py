@@ -12,5 +12,5 @@ def detected(path, gene, mask_col=None, mask_val=None):
     x = x.toarray().ravel() if sp.issparse(x) else np.asarray(x).ravel()
     return f'{gene}: in var, detected in {int((x > 0).sum())} cells'
 
-print(detected('data/human_cell_landscape_at single_cell_level.h5ad', 'PDCD1'))
-print(detected('data/Pancreas_Automatic_cell_type.h5ad', 'FOXP3', 'tissue', 'pancreas'))
+print(detected('processed_data/human_cell_landscape_immune_celltypist.h5ad', 'PDCD1'))
+print(detected('processed_data/Pancreas_Automatic_cell_type_immune_celltypist.h5ad', 'FOXP3', 'tissue', 'pancreas'))
