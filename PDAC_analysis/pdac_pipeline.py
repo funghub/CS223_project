@@ -6,7 +6,7 @@ Expected project layout:
     project_root/
     ├── pdac_pipeline.py
     ├── scripts/
-    │   ├── cs223_llm_step1_scanpy_analysis_v2.4.py
+    │   ├── cs223_llm_step1_scanpy_analysis_v2.5.py
     │   ├── reannotate_dataset_with_celltypist.py
     │   ├── c223_PDAC_step2a_v2.1.py
     │   ├── step_2b_v2.1.py
@@ -52,14 +52,10 @@ INPUT_RENAMES = {
     "30747cff-bc75-41f1-8d64-e6144075ff5a_init.h5ed":
         "Pancreas_Automatic_cell_type.h5ad",
 }
-
-
 # LEGACY_SCRIPT_NAMES = {
 #     "step2a": "c223_PDAC_step2a_v2.1.py",
 #     "step2b": "step_2b_v2.1.py",
 # }
-
-
 class PDACPipeline:
     def __init__(self, root: Path, scripts_dir: Path):
         self.root = root.resolve()
