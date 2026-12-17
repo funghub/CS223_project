@@ -119,3 +119,18 @@ adequate RAM or a memory-reduced preprocessing configuration.
 CellTypist skips an existing reannotation output unless overwrite is requested
 from its standalone script. Other stages generally rerun and may replace files
 in their output directories. Back up important results before a full rerun.
+
+# Running the AI prompting code to generate scRNA-seq script
+
+legacy_scripts/scRNAseq_llm_analysis_step1_v2.py generated the original cs223_llm_step1_scanpy_analysis.py script. Subsequent debugging and revisions produced version 2.5, which the final pipeline uses for scRNA-seq preprocessing and initial cell-type annotation.
+
+To run the this Ai promting script：
+
+Place the input `.h5ad` files in `data/`. From the repository root, run the following in PowerShell. Skip the first line if `ANTHROPIC_API_KEY` is already set.
+
+```powershell
+$env:ANTHROPIC_API_KEY = "your-api-key"
+python -u .\legacy_scripts\scRNAseq_llm_analysis_step1_v2.py 2>&1 | Tee-Object -FilePath .\step1_v2.log
+```
+
+The command displays progress in the terminal and saves a copy to `step1_v2.log`.
